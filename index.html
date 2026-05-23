@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<meta name="theme-color" content="#0a0f1e"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Français Familia"/>
+<link rel="manifest" href="manifest.json"/>
+<title>Français Familia 🇨🇦</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#0a0f1e;--card:#111827;--border:#1e2a3a;
+  --accent:#3b82f6;--green:#10b981;--gold:#f59e0b;--red:#ef4444;--pink:#ec4899;--purple:#8b5cf6;
+  --text:#e2e8f0;--sub:#64748b;--muted:#334155;
+  --sb:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow:hidden;}
+.syne{font-family:'Syne',sans-serif;}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;}
+#screen{flex:1;overflow-y:auto;overflow-x:hidden;}
+#screen::-webkit-scrollbar{display:none;}
+
+/* OFFLINE BANNER */
+#offline-banner{display:none;position:fixed;top:0;left:0;right:0;z-index:999;padding:10px 16px;background:#1c0a06;border-bottom:1px solid var(--red);font-size:13px;color:var(--gold);text-align:center;}
+#offline-banner.show{display:block;}
+
+/* INSTALL BANNER */
+#install-banner{display:none;position:fixed;bottom:calc(64px + var(--sb));left:12px;right:12px;z-index:300;padding:14px 16px;background:linear-gradient(135deg,#1e3a5f,#0d2340);border:1px solid var(--accent);border-radius:16px;display:flex;align-items:center;gap:12px;}
+#install-banner.show{display:flex;}
+#install-banner .ib-txt{flex:1;font-size:13px;line-height:1.4;}
+#install-banner .ib-btn{padding:8px 14px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:13px;cursor:pointer;white-space:nowrap;}
+#install-banner .ib-close{color:var(--sub);font-size:18px;cursor:pointer;padding:4px;}
+
+/* NAV */
+#nav{position:fixed;bottom:0;left:0;right:0;height:calc(60px + var(--sb));padding-bottom:var(--sb);background:rgba(10,15,30,.97);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;z-index:200;}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:none;background:none;cursor:pointer;color:var(--sub);font-size:9px;padding-top:6px;transition:color .2s;}
+.nb.active{color:var(--accent);}
+.nb .ni{font-size:19px;line-height:1;}
+
+/* PROFILES */
+.profiles-screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 20px calc(80px + var(--sb));}
+.profiles-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:380px;}
+.profile-card{border-radius:22px;padding:22px 16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px;border:2px solid transparent;transition:all .2s;overflow:hidden;}
+.profile-card:active{transform:scale(.95);}
+.profile-card.empty{border:2px dashed var(--border);background:transparent;}
+.profile-card.active-profile{box-shadow:0 0 0 3px rgba(255,255,255,.25);}
+
+/* SETUP */
+.setup-wrap{padding:24px 20px calc(100px + var(--sb));}
+.text-input{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:13px 16px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;outline:none;width:100%;transition:border-color .2s;}
+.text-input:focus{border-color:var(--accent);}
+.emoji-btn{font-size:26px;padding:9px;border-radius:12px;border:2px solid var(--border);background:var(--card);cursor:pointer;transition:all .2s;}
+.emoji-btn.sel{border-color:var(--accent);background:#1e2d4a;}
+.level-btn{padding:13px 16px;border-radius:12px;border:1.5px solid var(--border);background:var(--card);cursor:pointer;text-align:left;transition:all .2s;width:100%;}
+.level-btn.sel{border-color:var(--accent);background:#1e2d4a;}
+.save-btn{width:100%;padding:15px;background:var(--accent);color:#fff;border:none;border-radius:14px;font-family:'Syne',sans-serif;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px;}
+.save-btn:disabled{background:var(--muted);cursor:not-allowed;}
+
+/* HOME */
+.modules-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;padding:0 14px 14px;}
+.mod{border-radius:18px;padding:18px 14px;cursor:pointer;border:none;text-align:left;display:flex;flex-direction:column;gap:7px;transition:transform .15s;overflow:hidden;position:relative;}
+.mod:active{transform:scale(.95);}
+.mod::after{content:'';position:absolute;top:-15px;right:-15px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.05);}
+.pbar{height:3px;background:rgba(255,255,255,.12);border-radius:99px;margin-top:3px;}
+.pbar-fill{height:3px;border-radius:99px;background:rgba(255,255,255,.6);}
+
+/* VOCAB */
+.fc-wrap{padding:14px;display:flex;flex-direction:column;align-items:center;gap:16px;}
+.fc{width:100%;max-width:400px;min-height:190px;border-radius:22px;padding:26px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:all .25s;text-align:center;border:1.5px solid var(--border);background:var(--card);}
+.fc.flipped{background:linear-gradient(135deg,#0d1f35,#091829);border-color:var(--accent);}
+.fc-actions{display:flex;gap:10px;width:100%;max-width:400px;}
+.fca{flex:1;padding:13px;border:none;border-radius:13px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;}
+.fca:active{transform:scale(.95);}
+.btn-r{background:#2d1215;color:var(--red);border:1px solid rgba(239,68,68,.3);}
+.btn-k{background:#052e16;color:var(--green);border:1px solid rgba(16,185,129,.3);}
+.dots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:260px;}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--border);}
+.dot.k{background:var(--green);}
+.dot.c{background:var(--accent);}
+
+/* GRAMMAR */
+.gtabs{display:flex;gap:7px;padding:0 14px 12px;overflow-x:auto;}
+.gtabs::-webkit-scrollbar{display:none;}
+.gt{flex-shrink:0;padding:7px 13px;border-radius:99px;border:1px solid var(--border);background:var(--card);color:var(--sub);font-size:12px;cursor:pointer;transition:all .2s;}
+.gt.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.gbox{margin:0 14px 11px;border-radius:14px;padding:15px;}
+.gbox.rule{background:#0d1a2d;border:1px solid #1a3050;}
+.gbox.ex{background:#052e16;border:1px solid #0f5132;}
+.gbox.tip{background:#1c1506;border:1px solid #3d2a0a;display:flex;gap:10px;}
+
+/* WRITING */
+.ww{padding:14px;display:flex;flex-direction:column;gap:12px;}
+.prompt-box{border-radius:16px;padding:16px;background:linear-gradient(135deg,#1a1f0d,#111607);border:1px solid #2d3a0f;}
+.warea{background:var(--card);border:1.5px solid var(--border);border-radius:13px;padding:13px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.7;min-height:120px;width:100%;resize:none;outline:none;}
+.warea:focus{border-color:var(--accent);}
+.cbtn{padding:14px;background:var(--accent);color:#fff;border:none;border-radius:13px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;width:100%;}
+.cbtn:disabled{background:var(--muted);cursor:not-allowed;}
+.fbcard{border-radius:14px;padding:16px;background:var(--card);border:1px solid var(--border);font-size:14px;line-height:1.8;white-space:pre-wrap;}
+.navrow{display:flex;gap:10px;}
+.nbtn{flex:1;padding:11px;background:var(--card);border:1px solid var(--border);border-radius:11px;color:var(--sub);font-size:13px;cursor:pointer;}
+
+/* COMPREHENSION */
+.comp-wrap{padding:14px;display:flex;flex-direction:column;gap:11px;}
+.text-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;}
+.q-item{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:14px;display:flex;flex-direction:column;gap:8px;}
+.q-inp{background:#0a0f1e;border:1px solid var(--border);border-radius:9px;padding:9px 12px;color:var(--text);font-size:14px;outline:none;width:100%;}
+.q-ans{font-size:13px;padding:7px 11px;border-radius:8px;display:none;}
+.q-ans.show{display:block;}
+.q-ans.ok{background:#052e16;color:var(--green);}
+.q-ans.no{background:#2d1215;color:var(--red);}
+.qbtn{padding:9px;background:var(--accent);color:#fff;border:none;border-radius:9px;font-size:13px;cursor:pointer;}
+
+/* VOICE */
+.voice-page{display:flex;flex-direction:column;height:calc(100vh - 60px - var(--sb));height:calc(100dvh - 60px - var(--sb));overflow:hidden;}
+.voice-scroll{flex:1;overflow-y:auto;padding:14px;}
+.voice-scroll::-webkit-scrollbar{display:none;}
+.voice-ctrl{flex-shrink:0;padding:14px 14px calc(14px + var(--sb));border-top:1px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.av{width:70px;height:70px;border-radius:50%;background:linear-gradient(135deg,#1a2d4a,#0d1a2d);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:30px;transition:all .3s;flex-shrink:0;}
+.av.listening{border-color:var(--red);animation:pr 1.2s infinite;}
+.av.speaking{border-color:var(--accent);animation:pb 1s infinite;}
+@keyframes pr{0%{box-shadow:0 0 0 0 rgba(239,68,68,.4)}70%{box-shadow:0 0 0 14px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+@keyframes pb{0%{box-shadow:0 0 0 0 rgba(59,130,246,.4)}70%{box-shadow:0 0 0 14px rgba(59,130,246,0)}100%{box-shadow:0 0 0 0 rgba(59,130,246,0)}}
+.mic-big{width:68px;height:68px;border-radius:50%;border:2px solid var(--accent);background:linear-gradient(135deg,#1e3a5f,#0d1f35);font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;}
+.mic-big.on{border-color:var(--red);background:linear-gradient(135deg,#3d1215,#2d0d10);animation:pr 1.2s infinite;}
+.mic-big:active{transform:scale(.88);}
+.sc-bar{display:flex;gap:7px;overflow-x:auto;margin-bottom:14px;}
+.sc-bar::-webkit-scrollbar{display:none;}
+.sc{flex-shrink:0;padding:6px 12px;border:1px solid var(--border);border-radius:99px;background:var(--card);color:var(--sub);font-size:12px;cursor:pointer;}
+.sc.active{background:#1e2d4a;color:var(--accent);border-color:var(--accent);}
+.tbox{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:13px;font-size:14px;color:var(--sub);font-style:italic;text-align:center;line-height:1.6;margin-bottom:12px;min-height:48px;}
+.tbox.has{color:var(--text);font-style:normal;}
+.fb-sec{border-radius:13px;padding:13px 15px;margin-bottom:9px;font-size:14px;line-height:1.7;}
+.fb-fr{background:#0d1a2d;border:1px solid #1a3050;color:#93c5fd;}
+.fb-fix{background:#1c0a06;border:1px solid #4a1a0a;color:var(--gold);}
+.fb-es{background:var(--card);border:1px solid var(--border);color:var(--text);}
+.fb-lbl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--sub);margin-bottom:7px;}
+.speak-it{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;background:var(--card);border:1px solid var(--border);border-radius:99px;font-size:12px;color:var(--sub);cursor:pointer;margin-top:7px;}
+.speak-it:active{background:var(--accent);color:#fff;}
+.vh{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+.vhm{border-radius:11px;padding:10px 13px;font-size:13px;line-height:1.5;}
+.vhm.u{background:#052e16;border:1px solid #0f5132;color:var(--text);}
+.vhm.b{background:var(--card);border:1px solid var(--border);color:var(--sub);}
+.vhl{font-size:9px;letter-spacing:1px;text-transform:uppercase;opacity:.5;margin-bottom:3px;}
+.vtabs{display:flex;margin-bottom:14px;}
+.vt{flex:1;padding:10px;border:1px solid var(--border);background:var(--card);color:var(--sub);font-size:13px;cursor:pointer;}
+.vt:first-child{border-radius:11px 0 0 11px;}
+.vt:last-child{border-radius:0 11px 11px 0;border-left:none;}
+.vt.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.ph-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--border);}
+.ph-row:last-child{border-bottom:none;}
+.ph-f{font-size:15px;font-weight:700;min-width:65px;}
+.ph-i{font-size:12px;color:var(--accent);font-family:monospace;min-width:50px;}
+.ph-t{font-size:12px;color:var(--sub);flex:1;line-height:1.4;}
+.ph-s{padding:5px 10px;background:var(--card);border:1px solid var(--border);border-radius:7px;font-size:11px;cursor:pointer;color:var(--sub);}
+.ph-s:active{background:var(--accent);color:#fff;}
+
+/* CHAT */
+.chat-page{display:flex;flex-direction:column;height:calc(100vh - 60px - var(--sb));height:calc(100dvh - 60px - var(--sb));}
+.chat-msgs{flex:1;overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:9px;}
+.chat-msgs::-webkit-scrollbar{display:none;}
+.cmsg{display:flex;flex-direction:column;max-width:84%;}
+.cmsg.u{align-self:flex-end;align-items:flex-end;}
+.cmsg.b{align-self:flex-start;align-items:flex-start;}
+.cbubble{padding:11px 14px;border-radius:17px;font-size:14px;line-height:1.6;white-space:pre-wrap;}
+.cmsg.u .cbubble{background:var(--accent);color:#fff;border-radius:17px 17px 4px 17px;}
+.cmsg.b .cbubble{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:17px 17px 17px 4px;}
+.ctime{font-size:10px;color:var(--sub);margin-top:3px;padding:0 4px;}
+.cin-wrap{padding:11px 13px calc(11px + var(--sb));background:var(--bg);border-top:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;}
+.cin{flex:1;background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:10px 13px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;resize:none;max-height:90px;line-height:1.5;}
+.cin:focus{border-color:var(--accent);}
+.csend{width:42px;height:42px;background:var(--accent);border:none;border-radius:12px;color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.csend:disabled{background:var(--muted);}
+.cchips{display:flex;gap:7px;padding:0 13px 10px;overflow-x:auto;}
+.cchips::-webkit-scrollbar{display:none;}
+.cchip{flex-shrink:0;padding:6px 12px;background:var(--card);border:1px solid var(--border);border-radius:99px;font-size:12px;color:var(--sub);cursor:pointer;white-space:nowrap;}
+.cchip:active{background:var(--accent);color:#fff;}
+.typing span{width:6px;height:6px;background:var(--sub);border-radius:50%;animation:bounce .8s infinite;display:inline-block;margin:0 2px;}
+.typing span:nth-child(2){animation-delay:.15s;}
+.typing span:nth-child(3){animation-delay:.3s;}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+
+/* MISC */
+.page-hdr{padding:18px 18px 12px;background:linear-gradient(180deg,rgba(59,130,246,.07),transparent);}
+.page-hdr .pt{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;}
+.page-hdr .ps{font-size:13px;color:var(--sub);margin-top:2px;}
+.tip-card{margin:0 14px 22px;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--border);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fu{animation:fadeUp .3s ease both;}
+</style>
+</head>
+<body>
+<div id="offline-banner">📵 Sin conexión — Vocabulario, Gramática y Comprensión funcionan offline. El Tutor IA requiere internet.</div>
+<div id="install-banner">
+  <div class="ib-txt">📲 <b>Instalar app</b><br/>Añade a tu pantalla de inicio para usar offline</div>
+  <button class="ib-btn" id="ib-install">Instalar</button>
+  <span class="ib-close" onclick="dismissInstall()">✕</span>
+</div>
+<div id="app">
+  <div id="screen"></div>
+  <nav id="nav" style="display:none">
+    <button class="nb active" onclick="nav('home')" id="nb-home"><span class="ni">🏠</span>Inicio</button>
+    <button class="nb" onclick="nav('vocab')" id="nb-vocab"><span class="ni">📚</span>Vocab</button>
+    <button class="nb" onclick="nav('grammar')" id="nb-grammar"><span class="ni">📝</span>Gramática</button>
+    <button class="nb" onclick="nav('writing')" id="nb-writing"><span class="ni">✍️</span>Escribir</button>
+    <button class="nb" onclick="nav('voice')" id="nb-voice"><span class="ni">🎙️</span>Voz</button>
+    <button class="nb" onclick="nav('ai')" id="nb-ai"><span class="ni">🤖</span>Tutor</button>
+  </nav>
+</div>
+<script>
+// ═══════════════════════════════════════ DATA ═══════════════════════════════
+const EMOJIS=['👦','👧','🧑','👨','👩','🧒','👴','👵','🧔','👶','🐱','⭐'];
+const COLORS=[
+  {bg:'linear-gradient(135deg,#1e3a5f,#0d2340)',border:'#2f5080'},
+  {bg:'linear-gradient(135deg,#2d1b4e,#1a0d30)',border:'#4a2d7a'},
+  {bg:'linear-gradient(135deg,#1a3d2b,#0d2418)',border:'#2d6045'},
+  {bg:'linear-gradient(135deg,#3d2a0d,#251a08)',border:'#6b4a1a'},
+];
+const LEVELS=[
+  {id:'A1',label:'A1 – Principiante',desc:'Saludos, números, frases básicas.'},
+  {id:'A2',label:'A2 – Básico',desc:'Rutina, familia, compras simples.'},
+  {id:'B1',label:'B1 – Intermedio',desc:'Opiniones, trabajo, viajes.'},
+  {id:'B2',label:'B2 – Avanzado',desc:'Debates, textos complejos.'},
+];
+const VOCAB_L={
+  A1:[
+    {fr:'Bonjour',es:'Hola',ex:"Bonjour, comment allez-vous?"},
+    {fr:'Merci',es:'Gracias',ex:'Merci beaucoup!'},
+    {fr:"S'il vous plaît",es:'Por favor',ex:"Un café, s'il vous plaît."},
+    {fr:'Au revoir',es:'Adiós',ex:'Au revoir, bonne journée!'},
+    {fr:"Je m'appelle",es:'Me llamo',ex:"Je m'appelle Carlos."},
+    {fr:'Enchanté(e)',es:'Encantado/a',ex:'Enchanté de vous rencontrer.'},
+    {fr:'Oui / Non',es:'Sí / No',ex:'Oui, je parle français.'},
+    {fr:'Je ne comprends pas',es:'No entiendo',ex:'Je ne comprends pas, répétez!'},
+    {fr:"Où est...?",es:'¿Dónde está...?',ex:"Où est la gare?"},
+    {fr:'Je voudrais',es:'Quisiera',ex:'Je voudrais un café.'},
+  ],
+  A2:[
+    {fr:"J'habite à",es:'Vivo en',ex:"J'habite à Montréal."},
+    {fr:'Je travaille comme',es:'Trabajo como',ex:'Je travaille comme ingénieur.'},
+    {fr:'Tous les jours',es:'Todos los días',ex:'Je fais du sport tous les jours.'},
+    {fr:'Il fait beau',es:'Hace buen tiempo',ex:"Il fait beau aujourd'hui."},
+    {fr:'Combien ça coûte?',es:'¿Cuánto cuesta?',ex:'Combien ça coûte ce livre?'},
+    {fr:'Je préfère',es:'Prefiero',ex:'Je préfère le café au thé.'},
+    {fr:'Depuis combien de temps?',es:'¿Desde hace cuánto?',ex:"J'étudie depuis six mois."},
+    {fr:'Ma famille',es:'Mi familia',ex:'Ma famille est grande.'},
+    {fr:'En général',es:'En general',ex:'En général, je me lève à 7h.'},
+    {fr:'Je pense que',es:'Pienso que',ex:'Je pense que Montréal est belle.'},
+  ],
+  B1:[
+    {fr:'Néanmoins',es:'Sin embargo',ex:'Je suis fatigué, néanmoins je continue.'},
+    {fr:"Il me semble que",es:'Me parece que',ex:"Il me semble que c'est correct."},
+    {fr:'En revanche',es:'En cambio',ex:"En revanche, l'hiver est froid."},
+    {fr:"D'après moi",es:'En mi opinión',ex:"D'après moi, c'est une bonne idée."},
+    {fr:'Malgré',es:'A pesar de',ex:'Malgré la neige, il travaille.'},
+    {fr:'Désormais',es:'A partir de ahora',ex:'Désormais, je parlerai français.'},
+    {fr:'En outre',es:'Además',ex:'En outre, il parle trois langues.'},
+    {fr:'À condition que',es:'Con la condición de que',ex:"J'irai à condition que tu viennes."},
+    {fr:'Quant à',es:'En cuanto a',ex:'Quant à moi, je préfère Québec.'},
+    {fr:'Voire',es:'Incluso / O incluso',ex:'Il faudra un an, voire deux.'},
+  ],
+  B2:[
+    {fr:'Or',es:'Ahora bien',ex:"Il voulait partir, or il est resté."},
+    {fr:'Pourtant',es:'Sin embargo',ex:"C'est difficile, pourtant je réussirai."},
+    {fr:'Ainsi',es:'Así pues',ex:'Ainsi, nous avons trouvé la solution.'},
+    {fr:'Force est de constater',es:'Hay que reconocer',ex:'Force est de constater les progrès.'},
+    {fr:'Il convient de',es:'Conviene',ex:"Il convient d'étudier chaque jour."},
+    {fr:'Dans la mesure où',es:'En la medida en que',ex:'Dans la mesure où vous parlez français...'},
+    {fr:'Par conséquent',es:'Por consiguiente',ex:'Il a étudié, par conséquent il a réussi.'},
+    {fr:'À cet égard',es:'A este respecto',ex:"À cet égard, la loi est claire."},
+    {fr:'En définitive',es:'En definitiva',ex:'En définitive, le français ouvre des portes.'},
+    {fr:'Nul doute que',es:'No hay duda de que',ex:'Nul doute que le Canada vous accueillera.'},
+  ],
+};
+const GRAMMAR_L={
+  A1:[
+    {title:'Être',rule:"Je suis · Tu es · Il/Elle est\nNous sommes · Vous êtes · Ils sont",ex:"Je suis étudiant. Elle est médecin.",tip:"💡 Ser/Estar. El pronombre sujeto NUNCA se omite en francés."},
+    {title:'Avoir',rule:"J'ai · Tu as · Il/Elle a\nNous avons · Vous avez · Ils ont",ex:"J'ai 25 ans. Il a une voiture.",tip:"💡 La edad usa avoir: 'J'ai 30 ans' (no je suis 30 ans)."},
+    {title:'Articles',rule:"le (masc.) · la (fém.) · l' (vocal)\nles (plural) · un/une (indefinido)",ex:"le livre, la maison, l'école, les enfants",tip:"💡 Aprende la palabra con su artículo: siempre 'le livre', nunca solo 'livre'."},
+    {title:'Négation',rule:"ne + verbo + pas",ex:"Je ne parle pas espagnol.\nElle n'est pas là.",tip:"💡 Oral: 'Je parle pas' (se omite ne). Examen escrito: usa ne...pas siempre."},
+  ],
+  A2:[
+    {title:'Passé composé',rule:"avoir/être + participe passé",ex:"J'ai mangé. Elle est partie.",tip:"💡 Verbos de movimiento usan être: aller, venir, partir, arriver..."},
+    {title:'Imparfait',rule:"raíz nosotros + ais/ais/ait/ions/iez/aient",ex:"Quand j'étais jeune, je jouais au foot.",tip:"💡 Imparfait = hábitos o descripciones en el pasado."},
+    {title:'Futur simple',rule:"infinitif + ai/as/a/ons/ez/ont",ex:"Je parlerai français. Nous irons au Canada.",tip:"💡 El futuro usa el infinitivo como raíz. ¡Muy regular!"},
+    {title:'Pronoms COD',rule:"me · te · le/la · nous · vous · les",ex:"Je le vois. (lo veo)\nElle les aime.",tip:"💡 El pronombre va ANTES del verbo: 'Je le mange', no 'Je mange le'."},
+  ],
+  B1:[
+    {title:'Subjonctif',rule:"que + sujeto + subjonctif",ex:"Il faut que tu parles.\nJe veux qu'elle vienne.",tip:"💡 Úsalo tras: vouloir que, falloir que, bien que, pour que."},
+    {title:'Conditionnel',rule:"infinitif + ais/ais/ait/ions/iez/aient",ex:"Je voudrais un café.\nSi j'avais le temps, j'irais.",tip:"💡 Conditionnel = cortesía y hipótesis. 'Je voudrais' suena más educado que 'je veux'."},
+    {title:'Gérondif',rule:"en + participe présent",ex:"Il écoute en travaillant.",tip:"💡 Dos acciones simultáneas. Siempre con 'en'."},
+    {title:'Pronoms relatifs',rule:"qui (sujeto) · que (objeto)\ndont (de quien) · où (lugar)",ex:"L'homme qui parle. Le livre que je lis.\nLa ville où je vis.",tip:"💡 'Dont' = de quien/que. Le film dont je parle = La peli de la que hablo."},
+  ],
+  B2:[
+    {title:'Subjonctif passé',rule:"avoir/être au subjonctif + participe passé",ex:"Je doute qu'il soit venu.\nBien qu'elle ait réussi...",tip:"💡 Acción anterior en contexto de subjonctif."},
+    {title:'Discours indirect',rule:"Transformar tiempos al narrar",ex:"Il dit: 'je viens' → Il dit qu'il vient.\nIl a dit: 'je viendrai' → ...qu'il viendrait.",tip:"💡 Presente→imparfait, futur→conditionnel."},
+    {title:'Voix passive',rule:"être (conjugué) + participe passé",ex:"Le rapport est rédigé par le directeur.",tip:"💡 El participio concuerda con el sujeto en género y número."},
+    {title:'Nominalisation',rule:"Verbo/adjetivo → sustantivo",ex:"développer → le développement\nfort → la force",tip:"💡 Muy útil en escritura formal para variar el estilo."},
+  ],
+};
+const WRITING_L={
+  A1:[
+    {p:'Preséntate: nombre, edad, país de origen y por qué quieres ir a Canadá.',t:"💬 Je m'appelle... · J'ai ... ans · Je viens de... · Je veux aller au Canada parce que..."},
+    {p:'Describe a tu mejor amigo/a: nombre, edad, profesión y personalidad.',t:"💬 Mon ami(e) s'appelle... · Il/Elle a ... ans · Il/Elle est... · Il/Elle est très..."},
+    {p:'Escribe tu rutina de mañana paso a paso.',t:"💬 Je me lève à... · Je mange... · Je pars à... heures."},
+  ],
+  A2:[
+    {p:'Describe tu trabajo o estudios actuales y tus planes en Canadá.',t:"💬 Je travaille comme... · Mon objectif au Canada est de... · Je voudrais travailler dans..."},
+    {p:'Escribe un email corto a un amigo canadiense presentándote.',t:"💬 Cher/Chère... · Je m'appelle... · Je suis de... · J'espère qu'on pourra se rencontrer!"},
+    {p:'Describe tu ciudad: cómo es, qué hay, qué te gusta de ella.',t:"💬 J'habite à... · C'est une ville... · Il y a... · J'aime... parce que..."},
+  ],
+  B1:[
+    {p:'Da tu opinión sobre por qué el francés es clave para vivir en Canadá. 3 razones.',t:"💬 À mon avis... · Premièrement... · Deuxièmement... · Finalement... · Il est essentiel de..."},
+    {p:'Escribe una carta de motivación para un trabajo en Quebec. (6-8 frases)',t:"💬 Je me permets de vous contacter... · Je possède ... ans d'expérience... · Je serais ravi(e) de..."},
+    {p:'Ventajas y desventajas de vivir en una gran ciudad vs. pueblo en Canadá.',t:"💬 D'un côté... · D'un autre côté... · En revanche... · Malgré... · En définitive..."},
+  ],
+  B2:[
+    {p:'Texto argumentativo sobre la importancia del bilingüismo en Canadá. (150 palabras)',t:"💬 Force est de constater... · Par conséquent... · Dans la mesure où... · En définitive..."},
+    {p:'Correo formal pidiendo información sobre Express Entry. (8-10 frases)',t:"💬 Je me permets de... · Je vous saurais gré de bien vouloir... · Dans l'attente de..."},
+    {p:'Compara la cultura québécoise con la de tu país usando conectores formales.',t:"💬 Contrairement à... · À cet égard... · Or... · Ainsi... · Néanmoins..."},
+  ],
+};
+const COMP_L={
+  A1:[{text:"Je m'appelle Luc. J'ai vingt ans. Je suis étudiant. J'habite à Montréal avec ma famille. J'aime le hockey et la musique.",qs:[{q:'¿Cómo se llama?',a:'Luc'},{q:'¿Cuántos años tiene?',a:'20 años'},{q:'¿Dónde vive?',a:'En Montreal'},{q:'¿Qué le gusta?',a:'El hockey y la música'}]}],
+  A2:[{text:"Marie travaille dans un hôpital de Québec depuis trois ans. Elle est infirmière. Tous les matins, elle se lève à cinq heures. Le weekend, elle fait du yoga et lit des romans.",qs:[{q:'¿Cuál es la profesión de Marie?',a:'Enfermera (infirmière)'},{q:'¿Cuánto tiempo lleva trabajando?',a:'3 años'},{q:'¿A qué hora se levanta?',a:'A las 5 de la mañana'},{q:'¿Qué hace el fin de semana?',a:'Yoga y leer novelas'}]}],
+  B1:[{text:"Le Canada est un pays officiellement bilingue depuis 1969. Environ 22% de la population parle français comme langue maternelle. Pour les immigrants, maîtriser le français peut considérablement augmenter leurs chances d'obtenir la résidence permanente via Express Entry.",qs:[{q:'¿Desde cuándo Canadá es bilingüe?',a:'Desde 1969'},{q:'¿Qué porcentaje habla francés nativo?',a:'Aproximadamente el 22%'},{q:'¿Qué ventaja da el francés en inmigración?',a:'Más posibilidades de residencia permanente'}]}],
+  B2:[{text:"La Loi sur les langues officielles de 1982 consacre le droit des Canadiens à recevoir des services fédéraux dans la langue de leur choix. Cette législation a profondément transformé le marché du travail fédéral, où la maîtrise des deux langues est désormais un atout déterminant.",qs:[{q:'¿Qué garantiza la Ley de Lenguas Oficiales?',a:'Servicios federales en el idioma de su elección'},{q:'¿Qué efecto tuvo en el mercado laboral?',a:'El bilingüismo se volvió un activo determinante'},{q:'¿Cuándo fue promulgada?',a:'En 1982'}]}],
+};
+const SCENARIOS={
+  libre:{label:'🗣️ Libre',desc:'Conversación libre sobre cualquier tema.'},
+  cafe:{label:'☕ Café',desc:'Cafetería en Montréal. Pide algo y conversa.'},
+  trabajo:{label:'💼 Entrevista',desc:'Entrevista de trabajo en Quebec.'},
+  ciudad:{label:'🏙️ Ciudad',desc:'Pide indicaciones en la calle.'},
+  medico:{label:'🏥 Médico',desc:'Describe síntomas en una clínica.'},
+  mercado:{label:'🛒 Mercado',desc:'Pregunta precios en el mercado.'},
+};
+const PHONETICS=[
+  {fr:'Je / G',ipa:'/ʒ/',tip:'Como "y" suave de "yo" rioplatense, más fricativa.'},
+  {fr:'U français',ipa:'/y/',tip:'Labios en "o" pero di "i". Ej: tu, rue, vu.'},
+  {fr:'EU / Œ',ipa:'/ø/',tip:'Labios redondos en "o", di "e". Ej: bleu, feu, cœur.'},
+  {fr:'AN nasal',ipa:'/ɑ̃/',tip:'No cierres la nariz. Como "anh". Ej: enfant, temps.'},
+  {fr:'ON nasal',ipa:'/ɔ̃/',tip:'Como "onh" nasal. Ej: bon, maison, non.'},
+  {fr:'R français',ipa:'/ʁ/',tip:'En la garganta, como gárgaras. Ej: rue, rouge.'},
+  {fr:'-TION',ipa:'/sjɔ̃/',tip:'Se lee "sión" (no "tión"). Ej: nation, attention.'},
+  {fr:'CH',ipa:'/ʃ/',tip:'Como "sh" del inglés. Ej: chat, chose. Nunca "ch" español.'},
+];
+
+// ═══════════════════════════════════════ PROFILES ═══════════════════════════
+let profiles=JSON.parse(localStorage.getItem('fr_profiles')||'[null,null,null,null]');
+let activeProfile=parseInt(localStorage.getItem('fr_active')||'-1');
+function saveProfiles(){localStorage.setItem('fr_profiles',JSON.stringify(profiles));}
+function saveActive(){localStorage.setItem('fr_active',String(activeProfile));}
+function getP(){return activeProfile>=0?profiles[activeProfile]:null;}
+function pData(k,d){const p=getP();if(!p)return d;if(!p.data)p.data={};if(p.data[k]===undefined)p.data[k]=d;return p.data[k];}
+function setPData(k,v){const p=getP();if(!p)return;if(!p.data)p.data={};p.data[k]=v;saveProfiles();}
+function lvlLabel(l){return{A1:'Principiante',A2:'Básico',B1:'Intermedio',B2:'Avanzado'}[l]||l;}
+
+// ═══════════════════════════════════════ STATE ══════════════════════════════
+const S={
+  page:'profiles',
+  setupIdx:-1,setupName:'',setupEmoji:'👦',setupLevel:'A1',
+  vocabIdx:0,vocabFlipped:false,
+  grammarIdx:0,
+  writingIdx:0,writingText:'',
+  compIdx:0,
+  chatMsgs:[],chatLoading:false,
+  voiceTab:'conv',voiceScenario:'libre',
+  voiceHistory:[],voiceListening:false,voiceSpeaking:false,
+  voiceTranscript:'',voiceFeedback:null,voiceLoading:false,
+};
+let recognition=null;
+const synth=window.speechSynthesis;
+
+// ═══════════════════════════════════════ RENDER ══════════════════════════════
+function render(){
+  const scr=document.getElementById('screen');
+  const nav=document.getElementById('nav');
+  scr.scrollTop=0;
+  if(S.page==='profiles'){nav.style.display='none';rProfiles(scr);return;}
+  if(S.page==='setup'){nav.style.display='none';rSetup(scr);return;}
+  nav.style.display='flex';
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  const nb=document.getElementById('nb-'+S.page);
+  if(nb)nb.classList.add('active');
+  ({home:rHome,vocab:rVocab,grammar:rGrammar,writing:rWriting,comp:rComp,voice:rVoice,ai:rAI})[S.page]?.(scr);
+}
+function nav(p){S.page=p;render();}
+
+// ═══════════════════════════════════════ PROFILES ════════════════════════════
+function rProfiles(s){
+  s.innerHTML=`<div class="profiles-screen fu">
+  <div style="font-family:'Syne',sans-serif;font-size:26px;font-weight:800;text-align:center;margin-bottom:4px">🇨🇦 Français Familia</div>
+  <div style="font-size:14px;color:var(--sub);text-align:center;margin-bottom:32px">¿Quién estudia hoy?</div>
+  <div class="profiles-grid">
+    ${profiles.map((p,i)=>p?`
+    <div class="profile-card ${activeProfile===i?'active-profile':''}" style="background:${COLORS[i].bg};border-color:${activeProfile===i?'#fff':COLORS[i].border}" onclick="selProfile(${i})">
+      <div style="font-size:38px">${p.emoji}</div>
+      <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:#fff">${p.name}</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.7)">${p.level} · ${lvlLabel(p.level)}</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.8)">🔥 ${p.streak||0} días</div>
+    </div>`:`
+    <div class="profile-card empty" onclick="openSetup(${i})">
+      <div style="font-size:32px">➕</div>
+      <div style="font-family:'Syne',sans-serif;font-size:14px;color:var(--sub)">Agregar</div>
+    </div>`).join('')}
+  </div>
+  ${activeProfile>=0&&profiles[activeProfile]?`
+  <button onclick="enterApp()" style="margin-top:24px;padding:16px 40px;background:var(--accent);color:#fff;border:none;border-radius:14px;font-family:'Syne',sans-serif;font-size:16px;font-weight:700;cursor:pointer;width:100%;max-width:380px">
+    Entrar como ${profiles[activeProfile].name} →
+  </button>
+  <button onclick="openSetup(${activeProfile})" style="margin-top:10px;padding:12px;background:transparent;color:var(--sub);border:1px solid var(--border);border-radius:12px;font-size:13px;cursor:pointer;width:100%;max-width:380px">
+    ✏️ Editar perfil
+  </button>`:''}
+  </div>`;
+}
+function selProfile(i){
+  activeProfile=i;saveActive();
+  S.vocabIdx=0;S.vocabFlipped=false;S.grammarIdx=0;
+  S.writingIdx=0;S.writingText='';S.compIdx=0;
+  S.chatMsgs=[];S.voiceHistory=[];S.voiceFeedback=null;S.voiceTranscript='';
+  render();
+}
+function enterApp(){
+  const p=getP(); const today=new Date().toDateString();
+  if(p.lastDay!==today){p.streak=(p.streak||0)+1;p.lastDay=today;saveProfiles();}
+  S.page='home';render();
+}
+function openSetup(i){
+  S.setupIdx=i;const p=profiles[i];
+  S.setupName=p?p.name:'';S.setupEmoji=p?p.emoji:'👦';S.setupLevel=p?p.level:'A1';
+  S.page='setup';render();
+}
+
+// ═══════════════════════════════════════ SETUP ═══════════════════════════════
+function rSetup(s){
+  const isEdit=!!profiles[S.setupIdx];
+  s.innerHTML=`<div class="setup-wrap fu">
+  <button onclick="S.page='profiles';render()" style="background:none;border:none;color:var(--sub);font-size:18px;cursor:pointer;margin-bottom:16px">← Volver</button>
+  <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:6px">${isEdit?'Editar perfil':'Nuevo perfil'}</div>
+  <p style="font-size:14px;color:var(--sub);margin-bottom:22px">Configura el nombre, avatar y nivel de francés.</p>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px">
+    <div style="font-size:13px;color:var(--sub);font-weight:500">Nombre</div>
+    <input class="text-input" id="sname" placeholder="¿Cómo te llamas?" value="${S.setupName}" oninput="S.setupName=this.value;document.getElementById('savebtn').disabled=!this.value.trim()"/>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px">
+    <div style="font-size:13px;color:var(--sub);font-weight:500">Avatar</div>
+    <div style="display:flex;gap:9px;flex-wrap:wrap">${EMOJIS.map(e=>`<button class="emoji-btn ${S.setupEmoji===e?'sel':''}" onclick="S.setupEmoji='${e}';render()">${e}</button>`).join('')}</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:22px">
+    <div style="font-size:13px;color:var(--sub);font-weight:500">Nivel de francés</div>
+    <div style="display:flex;flex-direction:column;gap:7px">${LEVELS.map(l=>`
+    <button class="level-btn ${S.setupLevel===l.id?'sel':''}" onclick="S.setupLevel='${l.id}';render()">
+      <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text)">${l.label}</div>
+      <div style="font-size:12px;color:var(--sub);margin-top:2px">${l.desc}</div>
+    </button>`).join('')}</div>
+  </div>
+  ${isEdit?`<button onclick="delProfile()" style="width:100%;padding:13px;background:transparent;color:var(--red);border:1px solid var(--red);border-radius:12px;font-size:14px;cursor:pointer;margin-bottom:10px">🗑️ Eliminar perfil</button>`:''}
+  <button class="save-btn" id="savebtn" onclick="saveProfile()" ${S.setupName.trim()?'':'disabled'}>${isEdit?'Guardar cambios':'Crear perfil'}</button>
+  </div>`;
+}
+function saveProfile(){
+  const name=S.setupName.trim();if(!name)return;
+  const ex=profiles[S.setupIdx]||{};
+  profiles[S.setupIdx]={...ex,name,emoji:S.setupEmoji,level:S.setupLevel,streak:ex.streak||0,lastDay:ex.lastDay||'',data:ex.data||{}};
+  saveProfiles();activeProfile=S.setupIdx;saveActive();S.page='profiles';render();
+}
+function delProfile(){
+  if(!confirm('¿Eliminar este perfil?'))return;
+  profiles[S.setupIdx]=null;saveProfiles();
+  if(activeProfile===S.setupIdx){activeProfile=-1;saveActive();}
+  S.page='profiles';render();
+}
+
+// ═══════════════════════════════════════ HOME ════════════════════════════════
+function rHome(s){
+  const p=getP();const lvl=p.level;
+  const vk=pData('vocabKnown',[]);const vt=VOCAB_L[lvl]||[];
+  const gp=pData('grammarIdx',0);const gl=GRAMMAR_L[lvl]||[];
+  const wd=pData('writingDone',[]);const wl=WRITING_L[lvl]||[];
+  const tips={A1:'💡 Aprende 5 palabras hoy con las tarjetas. La constancia es la clave.',A2:'💡 Escucha Radio-Canada 10 minutos. El oído es clave para el examen oral.',B1:'💡 Usa conectores (néanmoins, en revanche) en tus textos escritos.',B2:'💡 Lee un artículo de Le Devoir. Prepara vocabulario avanzado.'};
+  s.innerHTML=`<div style="padding-bottom:calc(80px + var(--sb))">
+  <div style="padding:20px 14px 14px;background:linear-gradient(180deg,rgba(59,130,246,.08),transparent)">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="font-size:36px">${p.emoji}</div>
+        <div>
+          <div class="syne" style="font-size:20px;font-weight:800">${p.name}</div>
+          <div style="font-size:13px;color:var(--sub)">Nivel ${lvl} · ${lvlLabel(lvl)} · 🔥 ${p.streak||0} días</div>
+        </div>
+      </div>
+      <button onclick="S.page='profiles';render()" style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:7px 11px;color:var(--sub);font-size:12px;cursor:pointer">Cambiar</button>
+    </div>
+  </div>
+  <div class="modules-grid">
+    <button class="mod fu" style="background:linear-gradient(135deg,#1e3a5f,#0d2340)" onclick="nav('vocab')">
+      <div style="font-size:24px">📚</div><div class="syne" style="font-size:14px;font-weight:700;color:#fff">Vocabulario</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.6)">${vk.length}/${vt.length} palabras</div>
+      <div class="pbar"><div class="pbar-fill" style="width:${vt.length?vk.length/vt.length*100:0}%"></div></div>
+    </button>
+    <button class="mod fu" style="background:linear-gradient(135deg,#2d1b4e,#1a0d30);animation-delay:.05s" onclick="nav('grammar')">
+      <div style="font-size:24px">📝</div><div class="syne" style="font-size:14px;font-weight:700;color:#fff">Gramática</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.6)">${gl.length} reglas nivel ${lvl}</div>
+      <div class="pbar"><div class="pbar-fill" style="width:${gl.length?(gp+1)/gl.length*100:0}%"></div></div>
+    </button>
+    <button class="mod fu" style="background:linear-gradient(135deg,#1a3d2b,#0d2418);animation-delay:.1s" onclick="nav('writing')">
+      <div style="font-size:24px">✍️</div><div class="syne" style="font-size:14px;font-weight:700;color:#fff">Escritura</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.6)">${wd.length}/${wl.length} ejercicios</div>
+      <div class="pbar"><div class="pbar-fill" style="width:${wl.length?wd.length/wl.length*100:0}%"></div></div>
+    </button>
+    <button class="mod fu" style="background:linear-gradient(135deg,#3d2a0d,#251a08);animation-delay:.15s" onclick="nav('comp')">
+      <div style="font-size:24px">🔍</div><div class="syne" style="font-size:14px;font-weight:700;color:#fff">Comprensión</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.6)">Textos nivel ${lvl}</div>
+      <div class="pbar"><div class="pbar-fill" style="width:0%"></div></div>
+    </button>
+  </div>
+  <button class="mod fu" style="background:linear-gradient(135deg,#1a0d30,#0d0720);margin:0 14px 11px;width:calc(100% - 28px);flex-direction:row;align-items:center;gap:12px;animation-delay:.2s" onclick="nav('voice')">
+    <div style="font-size:30px">🎙️</div>
+    <div style="flex:1;text-align:left"><div class="syne" style="font-size:14px;font-weight:700;color:#fff">Conversación con Voz</div><div style="font-size:11px;color:rgba(255,255,255,.5)">Habla · IA corrige en español · Funciona offline parcial</div></div>
+    <div style="color:var(--pink);font-size:17px">→</div>
+  </button>
+  <button class="mod fu" style="background:linear-gradient(135deg,#0d2340,#071829);margin:0 14px 18px;width:calc(100% - 28px);flex-direction:row;align-items:center;gap:12px;animation-delay:.25s" onclick="nav('ai')">
+    <div style="font-size:30px">🤖</div>
+    <div style="flex:1;text-align:left"><div class="syne" style="font-size:14px;font-weight:700;color:#fff">Tutor IA Personal</div><div style="font-size:11px;color:rgba(255,255,255,.5)">Requiere internet · Correcciones · Dudas del examen</div></div>
+    <div style="color:var(--accent);font-size:17px">→</div>
+  </button>
+  <div class="tip-card fu" style="animation-delay:.3s">
+    <div style="font-size:17px;margin-bottom:7px">📌 Consejo de hoy</div>
+    <div style="font-size:14px;line-height:1.6">${tips[lvl]||tips.A1}</div>
+  </div>
+  <div style="margin:0 14px 16px;padding:12px 14px;background:var(--card);border:1px solid var(--border);border-radius:13px;font-size:12px;color:var(--sub);text-align:center;line-height:1.6">
+    ✅ Vocabulario, Gramática y Comprensión funcionan <b style="color:var(--green)">sin internet</b><br/>
+    🌐 Tutor IA y Corrección con IA requieren <b style="color:var(--accent)">conexión</b>
+  </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════ VOCAB ═══════════════════════════════
+function rVocab(s){
+  const lvl=getP().level;const words=VOCAB_L[lvl]||[];
+  const known=pData('vocabKnown',[]);const w=words[S.vocabIdx]||words[0];
+  s.innerHTML=`<div style="padding-bottom:calc(80px + var(--sb))" class="fu">
+  <div class="page-hdr"><div class="pt">📚 Vocabulario ${lvl}</div><div class="ps">Tarjeta ${S.vocabIdx+1}/${words.length} · ${known.length} aprendidas</div></div>
+  <div class="fc-wrap">
+    <div class="dots">${words.map((_,i)=>`<div class="dot ${known.includes(i)?'k':i===S.vocabIdx?'c':''}"></div>`).join('')}</div>
+    <div class="fc ${S.vocabFlipped?'flipped':''}" onclick="flipV()">
+      ${!S.vocabFlipped?`
+      <div class="fc-lang">Francés · toca para ver</div>
+      <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800">${w.fr}</div>
+      <div style="font-size:12px;color:var(--sub)">👆 Toca la tarjeta</div>
+      `:`
+      <div class="fc-lang" style="color:var(--accent)">Español</div>
+      <div style="font-family:'Syne',sans-serif;font-size:26px;font-weight:800">${w.es}</div>
+      <div style="font-size:13px;color:var(--sub);font-style:italic">"${w.ex}"</div>
+      <button class="speak-it" onclick="event.stopPropagation();speakFr('${w.fr.replace(/'/g,"\\'")}')">🔊 Escuchar</button>
+      `}
+    </div>
+    ${S.vocabFlipped?`<div class="fc-actions"><button class="fca btn-r" onclick="vNext(false)">🔁 Repetir</button><button class="fca btn-k" onclick="vNext(true)">✓ La sé</button></div>`:`<div style="height:50px"></div>`}
+  </div></div>`;
+}
+function flipV(){S.vocabFlipped=!S.vocabFlipped;render();}
+function vNext(know){
+  const lvl=getP().level;const words=VOCAB_L[lvl]||[];
+  if(know){const kn=pData('vocabKnown',[]);if(!kn.includes(S.vocabIdx)){kn.push(S.vocabIdx);setPData('vocabKnown',kn);}}
+  S.vocabFlipped=false;S.vocabIdx=(S.vocabIdx+1)%words.length;render();
+}
+
+// ═══════════════════════════════════════ GRAMMAR ═════════════════════════════
+function rGrammar(s){
+  const lvl=getP().level;const rules=GRAMMAR_L[lvl]||[];const g=rules[S.grammarIdx]||rules[0];
+  s.innerHTML=`<div style="padding-bottom:calc(80px + var(--sb))" class="fu">
+  <div class="page-hdr"><div class="pt">📝 Gramática ${lvl}</div><div class="ps">Regla ${S.grammarIdx+1} de ${rules.length}</div></div>
+  <div class="gtabs">${rules.map((r,i)=>`<button class="gt ${i===S.grammarIdx?'active':''}" onclick="setG(${i})">${r.title}</button>`).join('')}</div>
+  <div class="gbox rule"><div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:8px">📋 Regla</div><div style="font-size:13px;color:#93c5fd;font-family:monospace;line-height:2;white-space:pre-wrap">${g.rule}</div></div>
+  <div class="gbox ex"><div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--green);margin-bottom:8px">✅ Ejemplos</div><div style="font-size:14px;font-style:italic;white-space:pre-wrap;line-height:1.8">${g.ex}</div></div>
+  <div class="gbox tip"><div style="font-size:18px">💡</div><div style="font-size:14px;color:var(--gold);line-height:1.6">${g.tip}</div></div>
+  <div style="display:flex;gap:10px;padding:0 14px 14px">
+    <button class="nbtn" onclick="setG(${Math.max(0,S.grammarIdx-1)})">← Anterior</button>
+    <button class="nbtn" style="background:var(--accent);color:#fff;border-color:var(--accent)" onclick="setG(${Math.min(rules.length-1,S.grammarIdx+1)})">Siguiente →</button>
+  </div></div>`;
+}
+function setG(i){S.grammarIdx=i;setPData('grammarIdx',i);render();}
+
+// ═══════════════════════════════════════ WRITING ═════════════════════════════
+function rWriting(s){
+  const lvl=getP().level;const prompts=WRITING_L[lvl]||[];const p=prompts[S.writingIdx]||prompts[0];
+  const lc={A1:'#10b981',A2:'#f59e0b',B1:'#3b82f6',B2:'#8b5cf6'};
+  s.innerHTML=`<div style="padding-bottom:calc(80px + var(--sb))" class="fu">
+  <div class="page-hdr"><div class="pt">✍️ Expresión Escrita</div><div class="ps">Ejercicio ${S.writingIdx+1}/${prompts.length} · Nivel ${lvl}</div></div>
+  <div class="ww">
+    <div class="prompt-box">
+      <div style="display:inline-block;padding:3px 11px;border-radius:99px;font-size:11px;font-weight:700;margin-bottom:9px;background:${lc[lvl]}22;color:${lc[lvl]}">${lvl}</div>
+      <div style="font-size:15px;font-weight:500;line-height:1.6;margin-bottom:8px">${p.p}</div>
+      <div style="font-size:13px;color:var(--sub);line-height:1.5">${p.t}</div>
+    </div>
+    <textarea class="warea" id="warea" placeholder="Écris ta réponse en français ici..." rows="6">${S.writingText}</textarea>
+    <button class="cbtn" onclick="doCorrect()" id="cbtn">🤖 Corregir con IA</button>
+    <div id="wfb"></div>
+    <div class="navrow">
+      <button class="nbtn" onclick="setW(${Math.max(0,S.writingIdx-1)})">← Anterior</button>
+      <button class="nbtn" onclick="setW(${Math.min(prompts.length-1,S.writingIdx+1)})">Siguiente →</button>
+    </div>
+  </div></div>`;
+  document.getElementById('warea').addEventListener('input',e=>{S.writingText=e.target.value;});
+}
+async function doCorrect(){
+  const text=document.getElementById('warea').value.trim();if(!text)return;
+  const btn=document.getElementById('cbtn');const fb=document.getElementById('wfb');
+  btn.disabled=true;btn.textContent='⏳ Corrigiendo...';fb.innerHTML='';
+  const lvl=getP().level;const prompts=WRITING_L[lvl]||[];const pr=prompts[S.writingIdx]||prompts[0];
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',max_tokens:1000,
+      system:`Corrector TEF/TCF Canada. Estudiante hispanohablante nivel ${lvl}.\n1. ✅/❌ veredicto\n2. Versión corregida si hay errores\n3. Máx 3 errores con regla explicada\n4. Nota X/10\n5. Consejo para nivel ${lvl}\nEn español con ejemplos en francés. Alentador. Máx 220 palabras.`,
+      messages:[{role:'user',content:`Tema: "${pr.p}"\nTexto:\n${text}`}]})});
+    const d=await r.json();
+    fb.innerHTML=`<div class="fbcard fu">${d.content?.map(b=>b.text||'').join('')||'Error.'}</div>`;
+    const done=pData('writingDone',[]);if(!done.includes(S.writingIdx)){done.push(S.writingIdx);setPData('writingDone',done);}
+  }catch{fb.innerHTML=`<div class="fbcard">⚠️ Sin internet. Esta función requiere conexión.</div>`;}
+  btn.disabled=false;btn.textContent='🤖 Corregir con IA';
+}
+function setW(i){S.writingIdx=i;S.writingText='';render();}
+
+// ═══════════════════════════════════════ COMPREHENSION ═══════════════════════
+function rComp(s){
+  const lvl=getP().level;const texts=COMP_L[lvl]||[];const c=texts[S.compIdx]||texts[0];
+  s.innerHTML=`<div style="padding-bottom:calc(80px + var(--sb))" class="fu">
+  <div class="page-hdr"><div class="pt">🔍 Comprensión</div><div class="ps">Texto ${S.compIdx+1}/${texts.length} · Nivel ${lvl}</div></div>
+  <div class="comp-wrap">
+    <div class="text-card">
+      <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:10px">📖 Lee este texto</div>
+      <div style="font-size:15px;line-height:1.8">${c.text}</div>
+      <button class="speak-it" style="margin-top:10px" onclick="speakFr(\`${c.text.replace(/`/g,'\\`')}\`)">🔊 Escuchar</button>
+    </div>
+    ${c.qs.map((q,i)=>`
+    <div class="q-item">
+      <div style="font-size:14px;font-weight:500">${i+1}. ${q.q}</div>
+      <input class="q-inp" id="qi${i}" placeholder="Tu respuesta..."/>
+      <button class="qbtn" onclick="chkQ(${i},'${q.a.replace(/'/g,"\\'")}')">Verificar</button>
+      <div class="q-ans" id="qa${i}"></div>
+    </div>`).join('')}
+    <div class="navrow">
+      <button class="nbtn" onclick="S.compIdx=${Math.max(0,S.compIdx-1)};render()">← Anterior</button>
+      <button class="nbtn" onclick="S.compIdx=${Math.min(texts.length-1,S.compIdx+1)};render()">Siguiente →</button>
+    </div>
+  </div></div>`;
+}
+function chkQ(i,correct){
+  const v=document.getElementById('qi'+i).value.trim().toLowerCase();
+  const el=document.getElementById('qa'+i);
+  const ok=v.length>1&&(correct.toLowerCase().includes(v)||v.includes(correct.toLowerCase().split(' ')[0]));
+  el.className='q-ans show '+(ok?'ok':'no');
+  el.textContent=ok?`✓ ¡Correcto! → ${correct}`:`✗ Respuesta: ${correct}`;
+}
+
+// ═══════════════════════════════════════ VOICE ═══════════════════════════════
+function speakFr(text,cb){
+  if(!synth){cb?.();return;}synth.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='fr-CA';u.rate=0.85;u.pitch=1;
+  const v=synth.getVoices().find(x=>x.lang.startsWith('fr'))||null;
+  if(v)u.voice=v;
+  u.onend=()=>{S.voiceSpeaking=false;cb?.();if(S.page==='voice')render();};
+  u.onerror=()=>{S.voiceSpeaking=false;cb?.();};
+  S.voiceSpeaking=true;synth.speak(u);
+}
+function speakEs(text){
+  if(!synth)return;synth.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='es-MX';u.rate=0.9;
+  const v=synth.getVoices().find(x=>x.lang.startsWith('es'))||null;if(v)u.voice=v;
+  synth.speak(u);
+}
+function rVoice(s){
+  s.innerHTML=`<div class="voice-page">
+  <div class="page-hdr" style="padding:14px 14px 10px;flex-shrink:0">
+    <div class="pt">🎙️ Conversación</div>
+    <div class="ps">Habla en francés · IA corrige en español</div>
+  </div>
+  <div class="voice-scroll" id="vscroll">
+    <div class="vtabs">
+      <button class="vt ${S.voiceTab==='conv'?'active':''}" onclick="S.voiceTab='conv';render()">Conversación</button>
+      <button class="vt ${S.voiceTab==='phon'?'active':''}" onclick="S.voiceTab='phon';render()">Fonética</button>
+    </div>
+    <div id="vtc"></div>
+  </div>
+  <div class="voice-ctrl">
+    <div style="text-align:center;flex:1">
+      <div style="font-size:13px;color:${S.voiceListening?'var(--red)':S.voiceSpeaking?'var(--accent)':'var(--sub)'}">
+        ${S.voiceListening?'🔴 Escuchando...':S.voiceSpeaking?'🔵 Respondiendo...':S.voiceLoading?'⏳ Analizando...':'Toca el micrófono'}
+      </div>
+    </div>
+    <div class="av ${S.voiceListening?'listening':S.voiceSpeaking?'speaking':''}">🤖</div>
+    <button class="mic-big ${S.voiceListening?'on':''}" onclick="toggleMic()">
+      ${S.voiceListening?'⏹️':'🎙️'}
+    </button>
+  </div>
+  </div>`;
+  rVTab();
+  setTimeout(()=>{const v=document.getElementById('vscroll');if(v)v.scrollTop=v.scrollHeight;},60);
+}
+function rVTab(){
+  const el=document.getElementById('vtc');if(!el)return;
+  if(S.voiceTab==='phon'){rPhon(el);return;}rConv(el);
+}
+function rConv(el){
+  const lvl=getP().level;
+  el.innerHTML=`
+  <div class="sc-bar">${Object.entries(SCENARIOS).map(([k,v])=>`<div class="sc ${S.voiceScenario===k?'active':''}" onclick="S.voiceScenario='${k}';rVTab()">${v.label}</div>`).join('')}</div>
+  <div style="font-size:12px;color:var(--sub);margin-bottom:12px;line-height:1.5">📍 <b style="color:var(--text)">${SCENARIOS[S.voiceScenario].label}</b> — ${SCENARIOS[S.voiceScenario].desc}</div>
+  ${S.voiceTranscript?`<div class="tbox has"><div style="font-size:10px;color:var(--sub);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px">Tú dijiste:</div>"${S.voiceTranscript}"</div>`:''}
+  ${S.voiceLoading?`<div class="tbox">⏳ Analizando tu francés...</div>`:''}
+  ${S.voiceFeedback?rFbHTML(S.voiceFeedback):''}
+  ${S.voiceHistory.length?`
+  <div style="font-size:11px;color:var(--sub);margin:14px 0 8px;text-transform:uppercase;letter-spacing:1px">Historial</div>
+  <div class="vh">${S.voiceHistory.slice(-6).map(m=>`<div class="vhm ${m.r}"><div class="vhl">${m.r==='u'?'Tú':'Tutor'}</div>${m.t}</div>`).join('')}</div>`:''}
+  ${!S.voiceTranscript&&!S.voiceHistory.length?`<div style="text-align:center;padding:30px 0;color:var(--sub)"><div style="font-size:32px;margin-bottom:10px">🎙️</div><div style="font-size:14px">Toca el micrófono y habla en francés.<br/>La IA te responde en español.</div><div style="font-size:12px;margin-top:8px;color:var(--muted)">Nivel ${lvl} · ${lvlLabel(lvl)}</div></div>`:''}`;
+}
+function rFbHTML(fb){
+  return `
+  <div class="fb-sec fb-fr"><div class="fb-lbl">🇫🇷 Lo que dijiste</div>${fb.dijiste||'—'}
+  <br/><button class="speak-it" onclick="speakFr('${(fb.dijiste||'').replace(/'/g,"\\'").replace(/\n/g,' ')}')">🔊 Escuchar</button></div>
+  ${fb.correccion?`<div class="fb-sec fb-fix"><div class="fb-lbl">✏️ Corrección en francés</div>${fb.correccion}
+  <br/><button class="speak-it" onclick="speakFr('${(fb.correccion||'').replace(/'/g,"\\'").replace(/\n/g,' ')}')">🔊 Escuchar corrección</button>
+  ${fb.errores?`<div style="margin-top:8px;font-size:13px;color:var(--sub)">${fb.errores}</div>`:''}
+  </div>`:''}
+  <div class="fb-sec fb-es"><div class="fb-lbl">💬 Respuesta del tutor (español)</div>${fb.respuestaEs||'—'}
+  <button class="speak-it" onclick="speakEs('${(fb.respuestaEs||'').replace(/'/g,"\\'").replace(/\n/g,' ')}')">🔊 Escuchar en español</button>
+  ${fb.respuestaFr?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);color:#93c5fd;font-style:italic">🇫🇷 ${fb.respuestaFr}
+  <br/><button class="speak-it" onclick="speakFr('${(fb.respuestaFr||'').replace(/'/g,"\\'").replace(/\n/g,' ')}')">🔊 En francés</button></div>`:''}
+  ${fb.consejo?`<div style="margin-top:10px;padding:10px;background:#1c1506;border-radius:9px;font-size:13px;color:var(--gold)">💡 ${fb.consejo}</div>`:''}
+  </div>`;
+}
+function rPhon(el){
+  el.innerHTML=`<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px">
+  <div style="font-size:13px;color:var(--sub);margin-bottom:14px">Toca 🔊 para escuchar cada sonido.</div>
+  ${PHONETICS.map(p=>`<div class="ph-row"><div class="ph-f">${p.fr}</div><div class="ph-i">${p.ipa}</div><div class="ph-t">${p.tip}</div><button class="ph-s" onclick="speakFr('${p.fr.replace(/'/g,"\\'")}')">🔊</button></div>`).join('')}
+  </div>`;
+}
+function toggleMic(){if(S.voiceListening)stopMic();else startMic();}
+function startMic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert('Tu navegador no soporta reconocimiento de voz.\nUsa Chrome en Android.');return;}
+  if(recognition){try{recognition.abort();}catch(e){}}
+  recognition=new SR();recognition.lang='fr-CA';recognition.continuous=false;recognition.interimResults=true;
+  recognition.onstart=()=>{S.voiceListening=true;S.voiceTranscript='';S.voiceFeedback=null;render();};
+  recognition.onresult=e=>{
+    let f='',t='';
+    for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)f+=e.results[i][0].transcript;else t+=e.results[i][0].transcript;}
+    S.voiceTranscript=f||t;
+    const el=document.getElementById('vtc');if(el&&S.voiceTab==='conv')rConv(el);
+  };
+  recognition.onend=()=>{S.voiceListening=false;if(S.voiceTranscript.trim())processVoice(S.voiceTranscript.trim());else render();};
+  recognition.onerror=e=>{S.voiceListening=false;if(e.error!=='aborted')S.voiceTranscript='[Error: '+e.error+']';render();};
+  recognition.start();
+}
+function stopMic(){S.voiceListening=false;try{if(recognition)recognition.stop();}catch(e){}render();}
+async function processVoice(transcript){
+  S.voiceLoading=true;render();
+  const p=getP();const lvl=p.level;
+  const sc=SCENARIOS[S.voiceScenario];
+  S.voiceHistory.push({r:'u',t:transcript});
+  const hist=S.voiceHistory.slice(-6).map(m=>`${m.r==='u'?'Estudiante':'Tutor'}: ${m.t}`).join('\n');
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',max_tokens:1000,
+      system:`Tutor de francés por voz TEF/TCF Canada. Estudiante: ${p.name}, nivel ${lvl} (${lvlLabel(lvl)}), hispanohablante.
+Escenario: ${sc.label} — ${sc.desc}
+
+INSTRUCCIONES:
+- Analiza el francés del estudiante
+- Corrige errores gramaticales y de pronunciación
+- Responde como participante del escenario EN ESPAÑOL para que entienda
+- Da también la respuesta en francés para que aprenda
+- Consejo de pronunciación si aplica
+
+Responde SOLO en JSON sin markdown:
+{"dijiste":"texto tal cual","correccion":"versión corregida en francés o null","errores":"explicación errores en español o null","respuestaEs":"respuesta en español","respuestaFr":"respuesta en francés","consejo":"consejo pronunciación/gramática en español o null"}`,
+      messages:[{role:'user',content:`Historial:\n${hist}\n\nEstudiante dijo:\n"${transcript}"`}]})});
+    const d=await r.json();
+    const raw=d.content?.map(b=>b.text||'').join('')||'{}';
+    let fb;
+    try{fb=JSON.parse(raw.replace(/```json|```/g,'').trim());}
+    catch{fb={dijiste:transcript,correccion:null,errores:null,respuestaEs:raw,respuestaFr:null,consejo:null};}
+    S.voiceFeedback=fb;
+    const reply=fb.respuestaEs||'';
+    const replyFr=fb.respuestaFr||'';
+    S.voiceHistory.push({r:'b',t:reply+(replyFr?'\n🇫🇷 '+replyFr:'')});
+    if(replyFr)speakFr(replyFr);
+    else if(reply)speakEs(reply);
+  }catch{
+    S.voiceFeedback={dijiste:transcript,correccion:null,errores:null,respuestaEs:'⚠️ Sin conexión a Internet. El reconocimiento de voz funciona offline, pero el análisis de IA requiere internet.',respuestaFr:null,consejo:null};
+  }
+  S.voiceLoading=false;render();
+  setTimeout(()=>{const v=document.getElementById('vscroll');if(v)v.scrollTop=v.scrollHeight;},100);
+}
+
+// ═══════════════════════════════════════ AI CHAT ═════════════════════════════
+function rAI(s){
+  const p=getP();const lvl=p.level;
+  if(!S.chatMsgs.length){
+    S.chatMsgs=[{r:'b',t:`¡Hola ${p.name}! 👋 Soy tu tutor personal, nivel ${lvl}.\n\nPuedo:\n• Corregir tus textos\n• Explicar gramática nivel ${lvl}\n• Simular conversaciones\n• Resolver dudas del TEF/TCF\n\n⚠️ Requiero conexión a internet.`,ts:ts()}];
+  }
+  const chips={
+    A1:['Corrige: Je suis aller au magasin','¿Cómo digo "tengo hambre"?','5 palabras básicas útiles','¿Cómo me presento?'],
+    A2:['Corrige: Hier, j\'ai été au parc','¿Cuándo uso passé composé?','Frases para hablar de trabajo','¿Cómo hago preguntas formales?'],
+    B1:['Corrige: Bien que je suis fatigué','¿Cómo uso el subjonctif?','Simula entrevista de trabajo','Conectores para el examen'],
+    B2:['Corrección texto formal','¿Cómo nominalizar verbos?','Vocabulario para debates','¿Discours indirect?'],
+  };
+  s.innerHTML=`<div class="chat-page">
+  <div class="page-hdr" style="padding:14px 14px 10px;flex-shrink:0">
+    <div class="pt" style="font-size:19px">🤖 Tutor IA · ${p.name}</div>
+    <div class="ps">Nivel ${lvl} · Requiere internet 🌐</div>
+  </div>
+  <div class="cchips">${(chips[lvl]||chips.A1).map(c=>`<div class="cchip" onclick="sendChip('${c.replace(/'/g,"\\'")}')">${c.length>28?c.slice(0,28)+'…':c}</div>`).join('')}</div>
+  <div class="chat-msgs" id="cmsgs">
+    ${S.chatMsgs.map(m=>`<div class="cmsg ${m.r} fu"><div class="cbubble">${m.t}</div><div class="ctime">${m.ts}</div></div>`).join('')}
+    ${S.chatLoading?`<div class="cmsg b"><div class="cbubble"><div class="typing"><span></span><span></span><span></span></div></div></div>`:''}
+  </div>
+  <div class="cin-wrap">
+    <textarea class="cin" id="cin" placeholder="Escribe en español o francés..." rows="1"
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"
+      oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,90)+'px'"></textarea>
+    <button class="csend" onclick="sendChat()" id="csend">➤</button>
+  </div>
+  </div>`;
+  scrollC();
+}
+function ts(){return new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});}
+function scrollC(){setTimeout(()=>{const e=document.getElementById('cmsgs');if(e)e.scrollTop=e.scrollHeight;},50);}
+function sendChip(t){const i=document.getElementById('cin');if(i)i.value=t;sendChat();}
+async function sendChat(){
+  const i=document.getElementById('cin');const text=i?.value.trim();
+  if(!text||S.chatLoading)return;
+  i.value='';i.style.height='auto';
+  const p=getP();const lvl=p.level;
+  S.chatMsgs.push({r:'u',t:text,ts:ts()});
+  S.chatLoading=true;render();
+  try{
+    const msgs=S.chatMsgs.slice(-12).map(m=>({role:m.r==='b'?'assistant':'user',content:m.t}));
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',max_tokens:1000,
+      system:`Tutor francés TEF/TCF Canada. Estudiante: ${p.name}, nivel ${lvl} (${lvlLabel(lvl)}), hispanohablante.\n- Responde en español, ejemplos en francés\n- Adapta dificultad a nivel ${lvl}\n- Sé alentador y conciso\n- Corrige con regla gramatical\n- Máx 200 palabras`,
+      messages:msgs})});
+    const d=await res.json();
+    S.chatMsgs.push({r:'b',t:d.content?.map(b=>b.text||'').join('')||'Error.',ts:ts()});
+  }catch{S.chatMsgs.push({r:'b',t:'⚠️ Sin conexión a Internet. Esta función requiere internet.',ts:ts()});}
+  S.chatLoading=false;render();
+}
+
+// ═══════════════════════════════════════ PWA / OFFLINE ═══════════════════════
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  const b=document.getElementById('install-banner');
+  if(b){b.classList.add('show');}
+});
+window.addEventListener('appinstalled',()=>{
+  deferredPrompt=null;
+  const b=document.getElementById('install-banner');if(b)b.classList.remove('show');
+});
+document.getElementById('ib-install').addEventListener('click',async()=>{
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  const {outcome}=await deferredPrompt.userChoice;
+  deferredPrompt=null;
+  const b=document.getElementById('install-banner');if(b)b.classList.remove('show');
+});
+function dismissInstall(){
+  const b=document.getElementById('install-banner');if(b)b.classList.remove('show');
+  deferredPrompt=null;
+}
+function updateOnlineStatus(){
+  const b=document.getElementById('offline-banner');
+  if(!navigator.onLine){if(b)b.classList.add('show');}
+  else{if(b)b.classList.remove('show');}
+}
+window.addEventListener('online',updateOnlineStatus);
+window.addEventListener('offline',updateOnlineStatus);
+updateOnlineStatus();
+
+// Service Worker
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').then(reg=>{
+      console.log('SW registrado:', reg.scope);
+    }).catch(err=>console.log('SW error:', err));
+  });
+}
+
+// Pre-load voices
+if(synth&&synth.onvoiceschanged!==undefined){synth.onvoiceschanged=()=>{};}
+
+render();
+</script>
+</body>
+</html>
